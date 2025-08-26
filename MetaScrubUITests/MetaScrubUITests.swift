@@ -2,7 +2,7 @@
 //  MetaScrubUITests.swift
 //  MetaScrubUITests
 //
-//  Created by Nathan Mercier on 8/26/25.
+//  Created by bladdezz on 8/26/25.
 //
 
 import XCTest
