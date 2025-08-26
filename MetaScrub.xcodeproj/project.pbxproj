@@ -195,6 +195,9 @@
 			);
 			mainGroup = D811DEC32E5E27CE009C2359;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D811DEFF2E5E2C97009C2359 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D811DECD2E5E27CE009C2359 /* Products */;
 			projectDirPath = "";
@@ -583,6 +586,17 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		D811DEFF2E5E2C97009C2359 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.19;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 	};
 	rootObject = D811DEC42E5E27CE009C2359 /* Project object */;
 }
