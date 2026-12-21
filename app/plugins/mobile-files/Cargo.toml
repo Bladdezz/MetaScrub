@@ -1,0 +1,16 @@
+[package]
+name = "tauri-plugin-mobile-files"
+description = "MetaScrub's mobile file bridge: pick, save, share and receive files on iOS and Android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+links = "tauri-plugin-mobile-files"
+
+[dependencies]
+tauri = { version = "2" }
+serde = { workspace = true }
+thiserror = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

@@ -1,6 +1,6 @@
 /target/
 node_modules/
-app/src-tauri/gen/
+app/src-tauri/gen/schemas/
 .DS_Store
 *.xcuserstate
 xcuserdata/
