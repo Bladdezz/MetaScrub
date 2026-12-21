@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/metascrub-core", "crates/metascrub-cli", "app/src-tauri"]
+default-members = ["crates/metascrub-core", "crates/metascrub-cli"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+repository = "https://github.com/Bladdezz/MetaScrub"
+rust-version = "1.80"
+
+[workspace.dependencies]
+metascrub-core = { path = "crates/metascrub-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,0 +1,16 @@
+[package]
+name = "metascrub-cli"
+description = "Inspect and remove metadata from images, PDFs, office documents and audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "metascrub"
+path = "src/main.rs"
+
+[dependencies]
+metascrub-core = { workspace = true }
+clap = { version = "4", features = ["derive"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
