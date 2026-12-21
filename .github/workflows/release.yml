@@ -1,7 +1,8 @@
 name: Release
 
-# Push a tag like v0.2.0 to build installers for macOS, Linux and Windows
-# and attach them to a draft GitHub release.
+# Push a tag like v0.2.0 to build installers for macOS, Linux and Windows,
+# an Android APK and an unsigned iOS IPA, and attach them to a draft GitHub
+# release.
 on:
   push:
     tags: ["v*"]
@@ -46,6 +47,89 @@ jobs:
           releaseName: MetaScrub ${{ github.ref_name }}
           releaseDraft: true
           args: ${{ matrix.args }}
+
+  android:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 30.0.16248370
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Install the Android NDK
+        run: |
+          sdkmanager --install "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+        working-directory: app
+      # Sign with the release key from the repository secrets. Without them the
+      # APK is signed with a throwaway debug key: it installs, but a later
+      # release can't be installed over it.
+      - name: Set up the signing key
+        working-directory: app/src-tauri/gen/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::ANDROID_KEYSTORE secret not set: the APK is signed with a throwaway debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 --decode > release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          } > keystore.properties
+      - run: npx tauri android build --apk --ci
+        working-directory: app
+      - run: cp app/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "MetaScrub_${GITHUB_REF_NAME#v}_android.apk"
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: MetaScrub_*_android.apk
+
+  # Without an Apple developer account the app can't be signed, so this
+  # publishes an unsigned IPA. Sideloading tools (AltStore, Sideloadly) sign it
+  # with the user's own Apple ID when installing.
+  ios:
+    permissions:
+      contents: write
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+      - run: brew install xcodegen
+      - run: npm ci
+        working-directory: app
+      - run: npx tauri ios build --no-sign --ci
+        working-directory: app
+      - run: cp app/src-tauri/gen/apple/build/arm64/MetaScrub.ipa "MetaScrub_${GITHUB_REF_NAME#v}_ios_unsigned.ipa"
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: MetaScrub_*_ios_unsigned.ipa
 
   cli:
     permissions:

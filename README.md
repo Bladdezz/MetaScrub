@@ -82,7 +82,7 @@ app/ui                  App UI (plain HTML/CSS/JS, no build step)
 
 Run the tests with `cargo test`. They build sample files carrying metadata in every supported format, scrub them, and check that the metadata is gone and the files still open.
 
-Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds app installers for all three platforms plus CLI binaries and attaches them to a draft GitHub release.
+Releases: pushing a `v*` tag runs `.github/workflows/release.yml`. It builds the desktop installers for all three platforms, an Android APK, an unsigned iOS IPA and the CLI binaries, and attaches them to a draft GitHub release. See [Phone releases](#phone-releases) for signing.
 
 ## Mobile
 
@@ -116,8 +116,29 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 cd app
 npx tauri ios dev                 # run in the iOS Simulator (or on a connected device)
 npx tauri android dev             # run in an Android emulator (or on a connected device)
-npx tauri ios build               # build an .ipa (needs a signing team: bundle.iOS.developmentTeam)
-npx tauri android build --apk     # build an APK (sign it for release)
+npx tauri ios build --no-sign     # build an unsigned .ipa (signing needs bundle.iOS.developmentTeam)
+npx tauri android build --apk     # build a release APK (see Phone releases for signing)
 ```
 
 The Tauri CLI only builds for the iOS Simulator when a simulator runtime matching Xcode's SDK is installed (Xcode → Settings → Components). Otherwise it stops with "Xcode Simulator SDK … is not installed".
+
+### Phone releases
+
+**Android.** The release APK is signed with a key read from `app/src-tauri/gen/android/keystore.properties` (git-ignored). Without that file, it is signed with the debug key: it installs, but it can't be installed over a build signed with a different key, so use one key for every release. To set one up, create a key once:
+
+```bash
+keytool -genkey -v -keystore metascrub-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias metascrub
+```
+
+Keep the `.jks` file and its password safe and outside the repository: losing them means users have to uninstall before they can update. Add these repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE` | `base64 -i metascrub-release.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `metascrub` |
+| `ANDROID_KEY_PASSWORD` | the key password (if it differs from the keystore password) |
+
+If the secrets are missing, the release workflow still builds the APK, signs it with a throwaway debug key and logs a warning. To install, open the APK on the phone and allow installs from that source.
+
+**iOS.** Apple only lets signed apps onto an iPhone, and App Store or TestFlight distribution needs a paid Apple Developer account. Without one, the release carries an **unsigned** IPA. Sideloading tools such as [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io) sign it with your own free Apple ID while installing. With a free Apple ID, the app expires after 7 days and has to be refreshed, and an Apple ID can sign only a few apps at a time.
