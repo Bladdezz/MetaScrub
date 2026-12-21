@@ -75,7 +75,8 @@ The exit status is non-zero if any file failed.
 ```
 crates/metascrub-core   Format detection, inspection and scrubbing (the library the CLI and app share)
 crates/metascrub-cli    The `metascrub` command
-app/src-tauri           Tauri desktop shell
+app/src-tauri           Tauri app shell (desktop, iOS, Android)
+app/plugins/mobile-files  Native file picking, saving, sharing and receiving on iOS and Android
 app/ui                  App UI (plain HTML/CSS/JS, no build step)
 ```
 
@@ -85,4 +86,38 @@ Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds 
 
 ## Mobile
 
-The app is built with Tauri 2, which also targets iOS and Android (`npx tauri ios init` / `npx tauri android init`), and `metascrub-core` has no desktop-only dependencies. Mobile still needs work before it's usable: phones have no drag-and-drop, and Android's file picker returns content URIs rather than paths. The likely approach is a share-sheet / "Open with" flow that writes the cleaned file back through the platform's document APIs.
+The same app runs on iOS and Android. Phones have no drag and drop, and Android's pickers hand out `content://` URIs instead of paths, so the phone flow goes through a small native plugin (`app/plugins/mobile-files`, Swift + Kotlin):
+
+1. **Pick** a file: **Photos** or **Files** on iOS, **Choose files** on Android (the system document picker, which includes photos). You can also send files to MetaScrub from another app: the share sheet or **Open with** on Android, **Open in / Copy to MetaScrub** on iOS.
+2. The file is copied into the app's cache, and its metadata is shown as on desktop.
+3. **Remove metadata** writes the cleaned copy to a temporary folder. Then **Save…** (Files on iOS, any document location on Android) or **Share…** it. On iOS the share sheet also offers **Save Image** to the photo library.
+
+The originals are never changed on phones, and the cached copies are deleted when you tap **Clear** or restart the app.
+
+Things to know:
+
+- **iOS Photos**: the picker hands over the original file. Its location is included unless you switch that off under the picker's **Options**.
+- **Android photos**: MetaScrub uses the system document picker, which passes the location data through. Android's newer photo picker would strip it before MetaScrub could show it to you.
+- HEIC and TIFF photos can be inspected but not cleaned, as on desktop.
+
+### Building for phones
+
+The generated projects in `app/src-tauri/gen/apple` and `app/src-tauri/gen/android` are checked in, because they carry MetaScrub's changes: the share and "Open with" intent filters in `AndroidManifest.xml`, and the document types in `app/src-tauri/Info.ios.plist`, which is merged into the iOS `Info.plist`.
+
+```bash
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim                    # iOS
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android  # Android
+```
+
+- **iOS** needs Xcode with an iOS Simulator SDK, plus `brew install xcodegen cocoapods`.
+- **Android** needs the Android SDK and NDK, with `ANDROID_HOME`, `NDK_HOME` and `JAVA_HOME` set (see the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)).
+
+```bash
+cd app
+npx tauri ios dev                 # run in the iOS Simulator (or on a connected device)
+npx tauri android dev             # run in an Android emulator (or on a connected device)
+npx tauri ios build               # build an .ipa (needs a signing team: bundle.iOS.developmentTeam)
+npx tauri android build --apk     # build an APK (sign it for release)
+```
+
+The Tauri CLI only builds for the iOS Simulator when a simulator runtime matching Xcode's SDK is installed (Xcode → Settings → Components). Otherwise it stops with "Xcode Simulator SDK … is not installed".

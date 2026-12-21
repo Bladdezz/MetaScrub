@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/metascrub-core", "crates/metascrub-cli", "app/src-tauri"]
+members = ["crates/metascrub-core", "crates/metascrub-cli", "app/src-tauri", "app/plugins/mobile-files"]
 default-members = ["crates/metascrub-core", "crates/metascrub-cli"]
 
 [workspace.package]

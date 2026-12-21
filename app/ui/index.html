@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>MetaScrub</title>
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="main.js" defer></script>
@@ -14,8 +14,10 @@
         <p class="tagline">Remove hidden location, author and device details from your files.</p>
       </div>
       <div class="actions">
-        <button id="add-files" type="button">Add files…</button>
-        <button id="add-folder" type="button">Add folder…</button>
+        <button id="add-files" type="button" class="desktop-only">Add files…</button>
+        <button id="add-folder" type="button" class="desktop-only">Add folder…</button>
+        <button id="pick-photos" type="button" class="mobile-only ios-only">Photos</button>
+        <button id="pick-files" type="button" class="mobile-only">Files</button>
       </div>
     </header>
 
@@ -23,7 +25,9 @@
       <section id="empty" class="dropzone" aria-live="polite">
         <div class="dropzone-inner">
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v24m0 0-9-9m9 9 9-9M8 34v4a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <p class="dz-title">Drop files or folders here</p>
+          <p class="dz-title desktop-only">Drop files or folders here</p>
+          <p class="dz-title mobile-only">Choose a photo or file</p>
+          <p class="dz-sub mobile-only">Or share one to MetaScrub from another app.</p>
           <p class="dz-sub">Photos (JPEG, PNG, WebP), PDFs, Word/Excel/PowerPoint, OpenDocument and audio files.<br />HEIC and TIFF can be inspected.</p>
         </div>
       </section>
@@ -32,7 +36,7 @@
     </main>
 
     <footer class="footer" id="footer" hidden>
-      <label class="output">
+      <label class="output desktop-only">
         <span>Save to</span>
         <select id="output-mode">
           <option value="copy">Copies next to the originals</option>
@@ -40,10 +44,11 @@
           <option value="in_place">Replace the originals</option>
         </select>
       </label>
-      <span id="output-dir" class="output-dir" hidden></span>
+      <span id="output-dir" class="output-dir desktop-only" hidden></span>
       <span class="spacer"></span>
       <span id="summary" class="summary"></span>
       <button id="clear" type="button" class="secondary">Clear</button>
+      <button id="share-all" type="button" class="mobile-only" hidden>Share all</button>
       <button id="scrub" type="button" class="primary">Remove metadata</button>
     </footer>
 

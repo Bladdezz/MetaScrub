@@ -1,4 +1,8 @@
-//! MetaScrub desktop app: a thin Tauri shell over `metascrub-core`.
+//! MetaScrub app: a thin Tauri shell over `metascrub-core`, for desktop and
+//! (through [`mobile`]) iOS and Android.
+
+#[cfg(mobile)]
+mod mobile;
 
 use std::path::PathBuf;
 
@@ -7,7 +11,7 @@ use serde::Serialize;
 
 /// One file as shown in the list.
 #[derive(Serialize)]
-struct FileView {
+pub(crate) struct FileView {
     path: PathBuf,
     name: String,
     kind: Option<FileKind>,
@@ -18,7 +22,7 @@ struct FileView {
 }
 
 #[derive(Serialize)]
-struct ScrubView {
+pub(crate) struct ScrubView {
     path: PathBuf,
     output: Option<PathBuf>,
     removed: usize,
@@ -26,11 +30,11 @@ struct ScrubView {
     error: Option<String>,
 }
 
-fn file_name(path: &std::path::Path) -> String {
+pub(crate) fn file_name(path: &std::path::Path) -> String {
     path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string())
 }
 
-fn inspect_one(path: PathBuf) -> FileView {
+pub(crate) fn inspect_one(path: PathBuf) -> FileView {
     let name = file_name(&path);
     match metascrub_core::inspect(&path) {
         Ok(r) => FileView {
@@ -68,32 +72,67 @@ async fn inspect_paths(paths: Vec<PathBuf>) -> Vec<FileView> {
     .unwrap_or_default()
 }
 
+pub(crate) fn scrub_all(paths: Vec<PathBuf>, output: OutputMode) -> Vec<ScrubView> {
+    let options = ScrubOptions { output };
+    paths
+        .into_iter()
+        .map(|path| match metascrub_core::scrub(&path, &options) {
+            Ok(o) => {
+                ScrubView { path, output: Some(o.output), removed: o.removed, remaining: o.remaining, error: None }
+            }
+            Err(e) => ScrubView { path, output: None, removed: 0, remaining: Vec::new(), error: Some(e.to_string()) },
+        })
+        .collect()
+}
+
 #[tauri::command]
 async fn scrub_paths(paths: Vec<PathBuf>, output: OutputMode) -> Vec<ScrubView> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let options = ScrubOptions { output };
-        paths
-            .into_iter()
-            .map(|path| match metascrub_core::scrub(&path, &options) {
-                Ok(o) => {
-                    ScrubView { path, output: Some(o.output), removed: o.removed, remaining: o.remaining, error: None }
-                }
-                Err(e) => {
-                    ScrubView { path, output: None, removed: 0, remaining: Vec::new(), error: Some(e.to_string()) }
-                }
-            })
-            .collect()
-    })
-    .await
-    .unwrap_or_default()
+    tauri::async_runtime::spawn_blocking(move || scrub_all(paths, output)).await.unwrap_or_default()
+}
+
+/// Lets the page pick the desktop or the phone layout.
+#[tauri::command]
+fn platform() -> &'static str {
+    if cfg!(target_os = "ios") {
+        "ios"
+    } else if cfg!(target_os = "android") {
+        "android"
+    } else {
+        "desktop"
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![inspect_paths, scrub_paths])
-        .run(tauri::generate_context!())
-        .expect("error while running MetaScrub");
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_opener::init());
+
+    #[cfg(desktop)]
+    let builder = builder.invoke_handler(tauri::generate_handler![inspect_paths, scrub_paths, platform]);
+
+    #[cfg(mobile)]
+    let builder = builder
+        .plugin(tauri_plugin_mobile_files::init())
+        .manage(mobile::Incoming::default())
+        .setup(|app| {
+            mobile::reset_cache(app.handle());
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            inspect_paths,
+            scrub_paths,
+            platform,
+            mobile::mobile_pick,
+            mobile::mobile_incoming,
+            mobile::mobile_scrub,
+            mobile::mobile_save,
+            mobile::mobile_share,
+            mobile::mobile_clear,
+        ]);
+
+    builder.build(tauri::generate_context!()).expect("error while starting MetaScrub").run(|_app, _event| {
+        #[cfg(mobile)]
+        if let tauri::RunEvent::Opened { urls } = &_event {
+            mobile::on_opened(_app, urls);
+        }
+    });
 }

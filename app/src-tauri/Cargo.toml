@@ -1,6 +1,6 @@
 [package]
 name = "metascrub-app"
-description = "MetaScrub desktop app"
+description = "MetaScrub desktop and mobile app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,4 +17,5 @@ metascrub-core = { workspace = true }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-mobile-files = { path = "../plugins/mobile-files" }
 serde = { workspace = true }

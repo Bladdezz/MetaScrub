@@ -166,3 +166,46 @@ table.entries tr.sensitive td.key::after { content: " •"; color: var(--warn-te
 .drop-overlay p { font-size: 20px; font-weight: 600; color: var(--accent); }
 
 [hidden] { display: none !important; }
+
+/* ------------------------------------------------------------ platforms */
+
+body.desktop .mobile-only,
+body.mobile .desktop-only,
+body:not(.ios) .ios-only { display: none !important; }
+
+body.mobile { font-size: 15px; }
+body.mobile button { min-height: 40px; padding: 8px 14px; border-radius: 8px; }
+body.mobile button.remove { min-height: 0; padding: 4px 8px; font-size: 20px; }
+
+body.mobile .toolbar {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px);
+}
+body.mobile .brand { flex-basis: 100%; }
+body.mobile .actions { flex: 1; }
+body.mobile .actions button { flex: 1; }
+
+body.mobile main { padding: 12px calc(env(safe-area-inset-right) + 12px) 12px calc(env(safe-area-inset-left) + 12px); }
+
+body.mobile .dropzone { border-style: solid; cursor: pointer; }
+
+body.mobile .file summary { flex-wrap: wrap; row-gap: 4px; }
+body.mobile .file .name { flex: 1 1 60%; }
+body.mobile .details { padding: 0 12px 12px 12px; }
+body.mobile table.entries td.key { white-space: normal; width: auto; }
+body.mobile table.entries td.group { font-size: 11.5px; }
+
+.result-actions { display: flex; gap: 8px; margin: 0 0 10px; }
+.result-actions button { flex: 1; }
+
+body.mobile .footer {
+  padding: 10px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 16px);
+}
+body.mobile .footer .spacer { display: none; }
+body.mobile .footer .summary { flex-basis: 100%; }
+body.mobile #scrub { flex: 1; }
+body.mobile .dropzone { height: auto; min-height: 0; padding: 48px 20px; }
+/* WKWebView can size the layout viewport short of the screen; fill it all. */
+html { background: var(--bg); }
+body.mobile { height: 100dvh; }
